@@ -2,7 +2,7 @@
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, URL
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 # Load environment variables from the backend .env file.
@@ -32,10 +32,14 @@ if missing_settings:
         "Missing database settings: " + ", ".join(missing_settings)
     )
 
-# Build the PostgreSQL connection URL.
-DATABASE_URL = (
-    f"postgresql+psycopg://{PG_USER}:{PG_PASSWORD}"
-    f"@{PG_HOST}:{PG_PORT}/{PG_DATABASE}"
+# Build the PostgreSQL connection URL safely.
+DATABASE_URL = URL.create(
+    drivername="postgresql+psycopg",
+    username=PG_USER,
+    password=PG_PASSWORD,
+    host=PG_HOST,
+    port=int(PG_PORT),
+    database=PG_DATABASE,
 )
 
 # Create the SQLAlchemy engine.

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,6 +30,12 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="student")
+    is_active: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    default=True,
+    server_default="true",
+)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -169,10 +176,10 @@ class EvaluationResult(Base):
     score: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
     max_score: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
     strengths: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default="'[]'::jsonb"
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
     missing_concepts: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default="'[]'::jsonb"
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
     feedback: Mapped[str | None] = mapped_column(Text)
     improvement_suggestion: Mapped[str | None] = mapped_column(Text)
@@ -184,6 +191,65 @@ class EvaluationResult(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # Human reviewer audit information
+    reviewed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True,
+    )
+
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    is_approved: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
     answer: Mapped["SubmissionAnswer"] = relationship(
         back_populates="evaluation"
+    )
+
+
+class ReviewerAssignment(Base):
+    __tablename__ = "reviewer_assignments"
+
+    __table_args__ = (
+        UniqueConstraint("submission_id"),
+        CheckConstraint(
+            "status IN ('assigned', 'in_review', 'completed')"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True
+    )
+
+    submission_id: Mapped[int] = mapped_column(
+        ForeignKey("submissions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    reviewer_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+
+    assigned_by: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="assigned",
+    )
+
+    assigned_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )

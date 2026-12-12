@@ -1,5 +1,5 @@
-
-import { useEffect, useState } from "react";
+﻿
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import {
   BrowserRouter,
@@ -8,38 +8,41 @@ import {
   Navigate,
   Link,
 } from "react-router-dom";
-
+import AdminReviewAssignments from "./pages/AdminReviewAssignments";
+import Analytics from "./pages/Analytics";
 import Dashboard from "./pages/Dashboard";
+import EvaluationHistory from "./pages/EvaluationHistory";
 import AssessmentPortal from "./pages/AssessmentPortal";
 import EvaluationPage from "./pages/EvaluationPage";
 import Login from "./pages/Login";
-
+import Register from "./pages/Register";
+import RubricManagement from "./pages/RubricManagement";
 import Layout from "./components/layout/Layout";
 import { getCurrentUser, logoutUser } from "./services/authService";
-
+import ReviewQueue from "./pages/ReviewQueue";
 // Public landing page
 function LandingPage() {
   const features = [
     {
-      icon: "🧠",
+      icon: "\uD83E\uDDE0",
       title: "AI-Powered Evaluation",
       description:
         "Evaluate student answers using an AI-powered assessment workflow.",
     },
     {
-      icon: "📋",
+      icon: "\uD83D\uDCCB",
       title: "Rubric-Based Scoring",
       description:
         "Assess answers against structured rubrics and scoring criteria.",
     },
     {
-      icon: "📊",
+      icon: "\uD83D\uDCCA",
       title: "Performance Tracking",
       description:
         "Track assessment scores and review previous submissions.",
     },
     {
-      icon: "💡",
+      icon: "\uD83D\uDCA1",
       title: "Detailed Feedback",
       description:
         "Understand strengths, missing concepts and areas for improvement.",
@@ -60,9 +63,9 @@ function LandingPage() {
           <Link to="/login" className="landing-login">
             Login
           </Link>
-          <Link to="/login" className="landing-nav-button">
-            Get Started
-          </Link>
+         <Link to="/register" className="landing-nav-button">
+  Get Started
+</Link>
         </nav>
       </header>
 
@@ -84,9 +87,9 @@ function LandingPage() {
           </p>
 
           <div className="landing-hero-actions">
-            <Link to="/login" className="landing-primary-button">
-              Get Started <span>→</span>
-            </Link>
+          <Link to="/register" className="landing-primary-button">
+  Get Started <span>{"\u2192"}</span>
+</Link>
 
             <a href="#features" className="landing-secondary-button">
               Explore Features
@@ -94,9 +97,9 @@ function LandingPage() {
           </div>
 
           <div className="landing-trust-line">
-            <span>✓</span>
+            <span>{"\u2713"}</span>
             Structured assessment
-            <span>✓</span>
+            <span>{"\u2713"}</span>
             Actionable feedback
           </div>
         </div>
@@ -108,7 +111,7 @@ function LandingPage() {
                 <span>ASSESSMENT OVERVIEW</span>
                 <h3>Student Performance</h3>
               </div>
-              <span className="landing-preview-icon">✦</span>
+              <span className="landing-preview-icon">{"\u2726"}</span>
             </div>
 
             <div className="landing-score-preview">
@@ -126,7 +129,7 @@ function LandingPage() {
             <div className="landing-preview-divider" />
 
             <div className="landing-preview-item">
-              <span>✓</span>
+              <span>{"\u2713"}</span>
               <div>
                 <strong>Strengths identified</strong>
                 <small>Review what you did well</small>
@@ -134,7 +137,7 @@ function LandingPage() {
             </div>
 
             <div className="landing-preview-item">
-              <span>✦</span>
+              <span>{"\u2726"}</span>
               <div>
                 <strong>Improvement suggestions</strong>
                 <small>Discover areas to improve</small>
@@ -142,7 +145,7 @@ function LandingPage() {
             </div>
 
             <div className="landing-preview-item">
-              <span>▤</span>
+              <span>{"\u25C6"}</span>
               <div>
                 <strong>Rubric-based feedback</strong>
                 <small>Understand your evaluation</small>
@@ -190,10 +193,9 @@ function LandingPage() {
             records together in one platform.
           </p>
         </div>
-
-        <Link to="/login" className="landing-primary-button">
-          Access Platform →
-        </Link>
+<Link to="/register" className="landing-primary-button">
+  Access Platform {"\u2192"}
+</Link>
       </section>
 
       <footer className="landing-footer">
@@ -203,7 +205,7 @@ function LandingPage() {
         </Link>
 
         <p>AI-powered assessment and evaluation platform.</p>
-        <span>© 2026 Rubric AI</span>
+        <span>{"\u00A9"} 2026 Rubric AI</span>
       </footer>
     </main>
   );
@@ -246,35 +248,58 @@ function RoleRoute({ user, allowedRoles, children }) {
 }
 
 function AppContent() {
-  const [user, setUser] = useState(null);
-  const [checkingSession, setCheckingSession] = useState(true);
-  const [latestEvaluation, setLatestEvaluation] = useState(null);
+ const [user, setUser] = useState(null);
+const [checkingSession, setCheckingSession] = useState(true);
+const [latestEvaluation, setLatestEvaluation] = useState(null);
+const [sessionError, setSessionError] = useState("");
 
-  function handleLogout() {
-    logoutUser();
+function handleLogout() {
+  logoutUser();
+  setUser(null);
+  setLatestEvaluation(null);
+}
+
+const restoreSession = useCallback(async () => {
+  setCheckingSession(true);
+  setSessionError("");
+
+  try {
+    const currentUser = await getCurrentUser();
+    setUser(currentUser);
+  } catch (error) {
+    console.error("Session restoration failed:", error);
     setUser(null);
-    setLatestEvaluation(null);
+
+    setSessionError(
+      error instanceof Error
+        ? error.message
+        : "Unable to verify your session. Please try again."
+    );
+  } finally {
+    setCheckingSession(false);
   }
+}, []);
 
-  useEffect(() => {
-    async function restoreSession() {
-      try {
-        const currentUser = await getCurrentUser();
-        setUser(currentUser);
-      } catch (error) {
-        console.error("Session restoration failed:", error);
-        setUser(null);
-      } finally {
-        setCheckingSession(false);
-      }
-    }
+useEffect(() => {
+  restoreSession();
+}, [restoreSession]);
 
-    restoreSession();
-  }, []);
+if (sessionError) {
+  return (
+    <div role="alert" style={{ padding: "32px", textAlign: "center" }}>
+      <h2>Session verification unavailable</h2>
+      <p>{sessionError}</p>
+      <button type="button" onClick={restoreSession}>
+        Retry session verification
+      </button>
+    </div>
+  );
+}
 
   return (
     <Routes>
       {/* Public landing page */}
+
       <Route
         path="/"
         element={
@@ -307,7 +332,21 @@ function AppContent() {
           )
         }
       />
-
+{/* Public registration */}
+<Route
+  path="/register"
+  element={
+    checkingSession ? (
+      <div className="evaluation-waiting">
+        Checking your session...
+      </div>
+    ) : user ? (
+      <Navigate to="/dashboard" replace />
+    ) : (
+      <Register onRegisterSuccess={setUser} />
+    )
+  }
+/>
       {/* Protected application */}
       <Route
         element={
@@ -326,7 +365,7 @@ function AppContent() {
               user={user}
               allowedRoles={["student", "admin", "reviewer"]}
             >
-              <Dashboard latestEvaluation={latestEvaluation} />
+              <Dashboard user={user} latestEvaluation={latestEvaluation} />
             </RoleRoute>
           }
         />
@@ -354,48 +393,44 @@ function AppContent() {
         <Route
           path="/history"
           element={
-            <RoleRoute user={user} allowedRoles={["student", "reviewer"]}>
-              <Placeholder
-                title="Evaluation History"
-                description="Your saved evaluation records will appear here."
-              />
+            <RoleRoute user={user} allowedRoles={["student"]}>
+              <EvaluationHistory />
             </RoleRoute>
           }
         />
 
-        <Route
-          path="/rubrics"
-          element={
-            <RoleRoute user={user} allowedRoles={["admin"]}>
-              <Placeholder
-                title="Rubric Management"
-                description="Manage assessment rubrics and scoring criteria."
-              />
-            </RoleRoute>
-          }
-        />
+      <Route
+  path="/rubrics"
+  element={
+    <RoleRoute user={user} allowedRoles={["admin"]}>
+      <RubricManagement />
+    </RoleRoute>
+  }
+/>
 
+<Route
+  path="/review-assignments"
+  element={
+    <RoleRoute user={user} allowedRoles={["admin"]}>
+      <AdminReviewAssignments />
+    </RoleRoute>
+  }
+/>
         <Route
           path="/analytics"
           element={
             <RoleRoute user={user} allowedRoles={["admin"]}>
-              <Placeholder
-                title="Analytics"
-                description="Explore assessment performance and trends."
-              />
+              <Analytics />
             </RoleRoute>
           }
         />
 
-        <Route
-          path="/review-queue"
-          element={
-            <RoleRoute user={user} allowedRoles={["admin", "reviewer"]}>
-              <Placeholder
-                title="Review Queue"
-                description="Review evaluations requiring human verification."
-              />
-            </RoleRoute>
+   <Route
+   path="/review-queue"
+  element={
+    <RoleRoute user={user} allowedRoles={["admin", "reviewer"]}>
+      <ReviewQueue user={user} />
+    </RoleRoute>
           }
         />
       </Route>

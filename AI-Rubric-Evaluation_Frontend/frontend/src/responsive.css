@@ -1,0 +1,77 @@
+﻿/* ==========================================
+   GLOBAL RESPONSIVE FOUNDATION
+   AI Rubric Evaluation System
+========================================== */
+
+/* Consistent sizing across all elements */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Prevent unwanted horizontal page overflow */
+html {
+  width: 100%;
+  min-width: 320px;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+}
+
+/* Main React application */
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Media should never exceed its container */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Form controls must fit their parent containers */
+input,
+textarea,
+select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Prevent long content from breaking layouts */
+pre,
+code,
+td,
+th {
+  overflow-wrap: anywhere;
+}
+
+/* Keep tables inside their available space */
+table {
+  max-width: 100%;
+}
+
+/* Improve touch interaction */
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* Allow flex and grid children to shrink */
+.app-content,
+.app-content > * {
+  min-width: 0;
+}

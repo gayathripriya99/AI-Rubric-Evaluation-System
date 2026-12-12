@@ -34,6 +34,40 @@ export async function loginUser(email, password) {
   return data.user;
 }
 
+export async function registerUser(fullName, email, password) {
+  const response = await fetch(`${API_BASE_URL}/api/register`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      full_name: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const detail = data.detail;
+
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : "Registration failed. Please check your details."
+    );
+  }
+
+  if (!data.access_token || !data.user) {
+    throw new Error("Invalid registration response from the server.");
+  }
+
+  localStorage.setItem(TOKEN_KEY, data.access_token);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+
+  return data.user;
+}
 export function getAccessToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -53,6 +87,7 @@ export function getStoredUser() {
   }
 }
 
+
 export async function getCurrentUser() {
   const token = getAccessToken();
 
@@ -60,28 +95,70 @@ export async function getCurrentUser() {
     return null;
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/me`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  let response;
 
-  if (!response.ok) {
+  try {
+    response = await fetch(`${API_BASE_URL}/api/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to connect to the server. Please check your connection and try again."
+    );
+  }
+
+  if (response.status === 401) {
     logoutUser();
     return null;
   }
 
-  const data = await response.json();
+  if (response.status === 403) {
+    let errorData = {};
+
+    try {
+      errorData = await response.json();
+    } catch {
+      // Preserve the session if the response cannot be identified.
+    }
+
+    if (
+      typeof errorData.detail === "string" &&
+      errorData.detail.toLowerCase().includes("account is deactivated")
+    ) {
+      logoutUser();
+      return null;
+    }
+
+    throw new Error(
+      errorData.detail || "You do not have permission to access this resource."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      "The server is temporarily unavailable. Your session has been preserved."
+    );
+  }
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid session response.");
+  }
 
   if (!data.user) {
-    logoutUser();
-    return null;
+    throw new Error("The server returned an invalid session response.");
   }
 
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
 
   return data.user;
 }
+
 
 export function logoutUser() {
   localStorage.removeItem(TOKEN_KEY);

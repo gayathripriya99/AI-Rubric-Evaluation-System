@@ -22,10 +22,110 @@ from rag.multi_agent import evaluation_graph
 
 router = APIRouter(prefix="/api", tags=["Submissions"])
 
+def _student_visible_score(
+    score,
+    evaluation_status,
+    verification,
+    is_approved=False,
+):
+    if score is None:
+        return None
+
+    if (
+        evaluation_status == "verified"
+        and isinstance(verification, dict)
+        and verification.get("valid") is True
+    ):
+        return float(score)
+
+    if (
+        evaluation_status == "human_reviewed"
+        and is_approved is True
+    ):
+        return float(score)
+
+    return None
+
+
 
 class SubmissionRequest(BaseModel):
     assessment_id: int = Field(gt=0)
     answers: dict[int, str]
+
+
+@router.get("/assessments/available")
+def list_available_assessments(
+    current_user: User = Depends(require_role("student")),
+    db: Session = Depends(get_db),
+):
+    assessments = db.scalars(
+        select(Assessment)
+        .where(Assessment.is_active.is_(True))
+        .order_by(Assessment.created_at.desc())
+    ).all()
+
+    return {
+        "status": "success",
+        "total": len(assessments),
+        "assessments": [
+            {
+                "id": assessment.id,
+                "title": assessment.title,
+                "description": assessment.description,
+                "max_score": float(assessment.max_score),
+                "created_at": assessment.created_at,
+            }
+            for assessment in assessments
+        ],
+    }
+
+
+@router.get("/assessments/{assessment_id}/questions")
+def list_student_assessment_questions(
+    assessment_id: int,
+    current_user: User = Depends(require_role("student")),
+    db: Session = Depends(get_db),
+):
+    assessment = db.scalar(
+        select(Assessment).where(
+            Assessment.id == assessment_id,
+            Assessment.is_active.is_(True),
+        )
+    )
+
+    if assessment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Assessment not found or inactive.",
+        )
+
+    questions = db.scalars(
+        select(AssessmentQuestion)
+        .where(
+            AssessmentQuestion.assessment_id == assessment_id
+        )
+        .order_by(AssessmentQuestion.display_order)
+    ).all()
+
+    return {
+        "status": "success",
+        "assessment": {
+            "id": assessment.id,
+            "title": assessment.title,
+            "description": assessment.description,
+            "max_score": float(assessment.max_score),
+        },
+        "total_questions": len(questions),
+        "questions": [
+            {
+                "id": question.id,
+                "question_text": question.question_text,
+                "max_marks": float(question.max_marks),
+                "display_order": question.display_order,
+            }
+            for question in questions
+        ],
+    }
 
 
 @router.post("/submissions")
@@ -119,6 +219,7 @@ current_user: User = Depends(require_role("student")),
 
     submission_id = submission.id
     question_results = []
+    failed_questions = []
     total_score = Decimal("0.00")
     needs_manual_review = False
 
@@ -133,12 +234,28 @@ current_user: User = Depends(require_role("student")),
                 )
             ).scalar_one()
 
-            result = evaluation_graph.invoke({
-                "question": question.question_text,
-                "student_answer": answer_record.answer_text,
-                "rubric": question.rubric,
-                "max_score": float(question.max_marks),
-            })
+            # Isolate AI generation failures to this question.
+            # Preserve the answer and continue with the remaining questions.
+            try:
+                result = evaluation_graph.invoke({
+                    "question": question.question_text,
+                    "student_answer": answer_record.answer_text,
+                    "rubric": question.rubric,
+                    "max_score": float(question.max_marks),
+                })
+            except Exception as error:
+                print(
+                    f"AI evaluation failed for question {question.id}: {error}"
+                )
+
+                needs_manual_review = True
+                failed_questions.append({
+                    "question_id": question.id,
+                    "title": f"Question {question.display_order}",
+                    "status": "manual_review_required",
+                    "reason": "AI evaluation could not be completed.",
+                })
+                continue
 
             report = result.get("evaluation")
             verification = result.get("verification") or {}
@@ -192,7 +309,11 @@ current_user: User = Depends(require_role("student")),
                 "question_id": question.id,
                 "title": f"Question {question.display_order}",
                 "question": question.question_text,
-                "score": float(score),
+                "score": _student_visible_score(
+                    score,
+                    "verified" if verified else "manual_review_required",
+                    verification,
+                ),
                 "max_score": float(maximum),
                 "strengths": report.get("strengths", []),
                 "missing_concepts": report.get("missing_concepts", []),
@@ -210,7 +331,10 @@ current_user: User = Depends(require_role("student")),
         # 6. Update the final submission status.
         submission = db.get(Submission, submission_id)
 
-        submission.total_score = total_score
+        # A partial score must never be presented as the final score.
+        submission.total_score = (
+            None if needs_manual_review else total_score
+            )
         submission.max_score = assessment.max_score
         submission.status = (
             "manual_review" if needs_manual_review
@@ -226,10 +350,13 @@ current_user: User = Depends(require_role("student")),
             "status": "success",
             "submission_id": submission.id,
             "evaluation_status": submission.status,
-            "total_score": float(total_score),
+            "total_score": (
+                 None if needs_manual_review else float(total_score)
+            ),
             "max_score": float(assessment.max_score),
             "total_questions": len(questions),
             "completed_questions": len(question_results),
+            "failed_questions": failed_questions,
             "submitted_at": submission.submitted_at.isoformat(),
             "question_results": question_results,
         }
@@ -305,7 +432,12 @@ def get_my_submissions(
                 "title": f"Question {question.display_order}",
                 "question": question.question_text,
                 "score": (
-                    float(evaluation.score)
+                    _student_visible_score(
+                        evaluation.score,
+                        evaluation.evaluation_status,
+                        evaluation.verification,
+                        evaluation.is_approved,
+                    )
                     if evaluation else None
                 ),
                 "max_score": float(question.max_marks),
@@ -332,6 +464,10 @@ def get_my_submissions(
                 "evaluation_status": (
                     evaluation.evaluation_status
                     if evaluation else "pending"
+                ),
+                "is_approved": (
+                    bool(evaluation.is_approved)
+                    if evaluation else False
                 ),
             })
 
@@ -361,4 +497,121 @@ def get_my_submissions(
         "status": "success",
         "total_submissions": len(submission_reports),
         "submissions": submission_reports,
+    }
+
+@router.get("/submissions/{submission_id}")
+def get_submission_detail(
+    submission_id: int,
+    current_user: User = Depends(require_role("student")),
+    db: Session = Depends(get_db),
+):
+    # 1. Find the submission AND verify that it belongs to this student.
+    record = db.execute(
+        select(Submission, Assessment)
+        .join(
+            Assessment,
+            Submission.assessment_id == Assessment.id,
+        )
+        .where(
+            Submission.id == submission_id,
+            Submission.user_id == current_user.id,
+        )
+    ).one_or_none()
+
+    # Return 404 for both nonexistent and other students' submissions.
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Submission not found.",
+        )
+
+    submission, assessment = record
+
+    # 2. Retrieve the answers and their evaluation results.
+    answer_records = db.execute(
+        select(
+            SubmissionAnswer,
+            AssessmentQuestion,
+            EvaluationResult,
+        )
+        .join(
+            AssessmentQuestion,
+            SubmissionAnswer.question_id == AssessmentQuestion.id,
+        )
+        .outerjoin(
+            EvaluationResult,
+            EvaluationResult.answer_id == SubmissionAnswer.id,
+        )
+        .where(
+            SubmissionAnswer.submission_id == submission.id
+        )
+        .order_by(AssessmentQuestion.display_order)
+    ).all()
+
+    question_results = []
+
+    for answer, question, evaluation in answer_records:
+        question_results.append({
+            "question_id": question.id,
+            "title": f"Question {question.display_order}",
+            "question": question.question_text,
+            "score": (
+                _student_visible_score(
+                    evaluation.score,
+                    evaluation.evaluation_status,
+                    evaluation.verification,
+                    evaluation.is_approved,
+                )
+                if evaluation else None
+            ),
+            "max_score": float(question.max_marks),
+            "strengths": (
+                evaluation.strengths or [] if evaluation else []
+            ),
+            "missing_concepts": (
+                evaluation.missing_concepts or []
+                if evaluation else []
+            ),
+            "feedback": (
+                evaluation.feedback or "" if evaluation else ""
+            ),
+            "improvement_suggestion": (
+                evaluation.improvement_suggestion or ""
+                if evaluation else ""
+            ),
+            "verification": (
+                evaluation.verification or {}
+                if evaluation else {}
+            ),
+            "evaluation_status": (
+                evaluation.evaluation_status
+                if evaluation else "pending"
+            ),
+            "is_approved": (
+                bool(evaluation.is_approved)
+                if evaluation else False
+            ),
+        })
+
+    # 3. Return the authorized report.
+    return {
+        "status": "success",
+        "submission_id": submission.id,
+        "assessment_id": assessment.id,
+        "assessment_title": assessment.title,
+        "evaluation_status": submission.status,
+        "total_score": (
+            float(submission.total_score)
+            if submission.total_score is not None else None
+        ),
+        "max_score": float(submission.max_score),
+        "submitted_at": (
+            submission.submitted_at.isoformat()
+            if submission.submitted_at else None
+        ),
+        "completed_at": (
+            submission.completed_at.isoformat()
+            if submission.completed_at else None
+        ),
+        "question_results": question_results,
     }

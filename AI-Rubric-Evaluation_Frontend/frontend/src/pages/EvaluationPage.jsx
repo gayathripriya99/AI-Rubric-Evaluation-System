@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-
+import "./EvaluationPage.css";
 import EvaluationForm from "../components/EvaluationForm";
 import EvaluationResults from "../components/EvaluationResults";
 import { evaluateWithAgents } from "../services/evaluationService";

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
@@ -38,6 +38,10 @@ const pageDetails = {
 export default function Layout({ user, onLogout }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+
+ useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   const currentPage = pageDetails[location.pathname] || {
     title: "RubricAI",

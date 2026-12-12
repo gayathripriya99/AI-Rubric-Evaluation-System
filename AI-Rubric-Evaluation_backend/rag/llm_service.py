@@ -1,10 +1,12 @@
 
 from langchain_ollama import ChatOllama
+from rag.ollama_config import OLLAMA_BASE_URL, OLLAMA_MODEL
 
 
 # Initialize our local language model
 llm = ChatOllama(
-    model="qwen2.5:1.5b",
+    model=OLLAMA_MODEL,
+    base_url=OLLAMA_BASE_URL,
     temperature=0.1
 )
 

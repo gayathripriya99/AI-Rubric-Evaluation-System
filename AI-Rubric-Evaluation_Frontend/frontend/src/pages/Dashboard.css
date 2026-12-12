@@ -1,0 +1,497 @@
+
+.role-dashboard {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 28px;
+  color: #252442;
+}
+
+.role-dashboard-hero {
+  min-height: 210px;
+  padding: 34px 38px;
+  border-radius: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  color: white;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 34px;
+}
+
+.admin-hero {
+  background: linear-gradient(120deg, #29234e, #5141a5 75%, #7665d7);
+}
+
+.reviewer-hero {
+  background: linear-gradient(120deg, #123d59, #176b83 75%, #31a3a0);
+}
+
+.role-dashboard-hero h1 {
+  font-size: clamp(25px, 4vw, 35px);
+  margin: 12px 0;
+  color: white;
+}
+
+.role-dashboard-hero p {
+  color: rgba(255,255,255,.82);
+  max-width: 620px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.dashboard-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: #7567c7;
+}
+
+.role-dashboard-hero .dashboard-eyebrow {
+  color: #d9d2ff;
+}
+
+.dashboard-hero-symbol {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 104px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 28px;
+  background: rgba(255,255,255,.13);
+  font-size: 42px;
+  font-weight: 800;
+  color: white;
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 30px 0 18px;
+}
+
+.dashboard-section-heading h2 {
+  font-size: 22px;
+  margin: 7px 0;
+  color: #252442;
+}
+
+.dashboard-section-heading p {
+  margin: 0;
+  color: #77778d;
+  font-size: 14px;
+}
+
+.role-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.role-stat-card {
+  background: #fff;
+  border: 1px solid #e9e8f2;
+  border-radius: 17px;
+  padding: 22px;
+  min-height: 175px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-shadow: 0 5px 18px rgba(40, 35, 80, .035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.role-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px rgba(40, 35, 80, .08);
+}
+
+.role-stat-icon,
+.shortcut-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+
+.role-stat-icon.blue,
+.shortcut-icon.blue {
+  color: #2863c5;
+  background: #eaf1ff;
+}
+
+.role-stat-icon.purple,
+.shortcut-icon.purple {
+  color: #6b4bc3;
+  background: #f0ebff;
+}
+
+.role-stat-icon.green,
+.shortcut-icon.green {
+  color: #16835d;
+  background: #e5f7ef;
+}
+
+.role-stat-icon.orange,
+.shortcut-icon.orange {
+  color: #c47722;
+  background: #fff2df;
+}
+
+.role-stat-icon.pink {
+  color: #c24d88;
+  background: #ffedf5;
+}
+
+.role-stat-icon.cyan {
+  color: #16849b;
+  background: #e5f8fc;
+}
+
+.role-stat-card > span {
+  color: #77778d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.role-stat-card > strong {
+  color: #252442;
+  font-size: 30px;
+  margin: 5px 0;
+}
+
+.role-stat-card > small {
+  color: #9291a4;
+  font-size: 12px;
+}
+
+.dashboard-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.dashboard-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  background: white;
+  border: 1px solid #e9e8f2;
+  border-radius: 16px;
+  padding: 19px;
+  color: inherit;
+  transition: .2s ease;
+}
+
+.dashboard-shortcut:hover {
+  border-color: #b9adee;
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(40, 35, 80, .07);
+}
+
+.dashboard-shortcut .shortcut-icon {
+  flex: 0 0 42px;
+  margin: 0;
+}
+
+.dashboard-shortcut h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+  color: #292747;
+}
+
+.dashboard-shortcut p {
+  color: #85849a;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.shortcut-arrow {
+  margin-left: auto;
+  color: #7770b8;
+  font-weight: 700;
+}
+
+.dashboard-empty-state {
+  text-align: center;
+  padding: 45px 20px;
+  background: white;
+  border: 1px dashed #d8d5e8;
+  border-radius: 17px;
+  margin-bottom: 25px;
+}
+
+.empty-state-icon {
+  width: 55px;
+  height: 55px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: #f0edff;
+  color: #6656b4;
+  font-size: 22px;
+  font-weight: 800;
+  margin: 0 auto 15px;
+}
+
+.dashboard-empty-state h3 {
+  margin: 0 0 8px;
+}
+
+.dashboard-empty-state p {
+  color: #85849a;
+  font-size: 14px;
+}
+
+.reviewer-assignment-list {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.reviewer-assignment-card {
+  background: white;
+  border: 1px solid #e9e8f2;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.assignment-card-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.assignment-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #eaf1ff;
+  color: #3866b8;
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.assignment-label {
+  color: #7770b8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.assignment-card-main h3 {
+  font-size: 15px;
+  margin: 5px 0;
+}
+
+.assignment-card-main p {
+  font-size: 12px;
+  color: #85849a;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.assignment-card-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.assignment-card-meta > strong {
+  font-size: 14px;
+}
+
+.assignment-card-meta > small {
+  color: #9291a4;
+  font-size: 11px;
+}
+
+.assignment-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.assignment-status.completed {
+  color: #16835d;
+  background: #e5f7ef;
+}
+
+.assignment-status.pending {
+  color: #b87520;
+  background: #fff2df;
+}
+
+@media (max-width: 950px) {
+  .role-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-shortcut-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .role-dashboard {
+    padding: 15px;
+  }
+
+  .role-dashboard-hero {
+    padding: 25px 22px;
+    min-height: auto;
+  }
+
+  .dashboard-hero-symbol {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+    border-radius: 17px;
+    font-size: 25px;
+  }
+
+  .role-stat-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+
+  .role-stat-card {
+    padding: 15px;
+    min-height: 155px;
+  }
+
+  .role-stat-card > strong {
+    font-size: 25px;
+  }
+
+  .reviewer-assignment-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .assignment-card-meta {
+    align-items: flex-start;
+  }
+}
+
+
+
+/* Responsive admin, reviewer and student dashboard foundation */
+.role-dashboard,
+.role-dashboard-hero,
+.role-stat-card,
+.dashboard-shortcut,
+.reviewer-assignment-card {
+  min-width: 0;
+}
+
+.role-dashboard-hero > div:first-child {
+  min-width: 0;
+}
+
+.role-dashboard-hero h1,
+.role-dashboard-hero p,
+.dashboard-shortcut h3,
+.dashboard-shortcut p,
+.assignment-card-main h3,
+.assignment-card-main p {
+  overflow-wrap: anywhere;
+}
+
+.dashboard-section-heading {
+  gap: 15px;
+}
+
+@media (max-width: 640px) {
+  .role-dashboard {
+    width: 100%;
+    padding: 14px;
+  }
+
+  .role-dashboard-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 23px 20px;
+  }
+
+  .role-dashboard-hero h1 {
+    font-size: clamp(22px, 6vw, 29px);
+  }
+
+  .dashboard-hero-symbol {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    font-size: 23px;
+  }
+
+  .dashboard-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 24px;
+  }
+
+  .dashboard-section-heading h2 {
+    font-size: 19px;
+  }
+
+  .dashboard-shortcut {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 420px) {
+  .role-dashboard {
+    padding: 8px;
+  }
+
+  .role-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .role-stat-card {
+    min-height: auto;
+    padding: 17px;
+  }
+
+  .dashboard-shortcut {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .reviewer-assignment-card {
+    padding: 15px;
+  }
+
+  .assignment-card-main {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .assignment-card-meta {
+    width: 100%;
+  }
+}

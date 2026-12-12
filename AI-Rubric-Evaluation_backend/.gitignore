@@ -1,4 +1,17 @@
-﻿venv/
+﻿# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Python virtual environment and generated files
+venv/
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local backups and recovery files
+*.backup*
+recovery_backups_*/
