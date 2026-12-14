@@ -1,14 +1,9 @@
 
-from langchain_ollama import ChatOllama
-from rag.ollama_config import OLLAMA_BASE_URL, OLLAMA_MODEL
+from rag.llm_factory import create_chat_model
 
 
 # Initialize our local language model
-llm = ChatOllama(
-    model=OLLAMA_MODEL,
-    base_url=OLLAMA_BASE_URL,
-    temperature=0.1
-)
+
 
 
 def generate_ai_response(prompt: str) -> str:
@@ -16,6 +11,7 @@ def generate_ai_response(prompt: str) -> str:
     if not prompt or not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
 
+    llm = create_chat_model(purpose="general", temperature=0.1)
     response = llm.invoke(prompt)
 
     return response.content

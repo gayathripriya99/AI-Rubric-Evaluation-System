@@ -74,10 +74,14 @@ def run_workflow(monkeypatch, evaluation_report, verifier_response):
         lambda **kwargs: evaluation_report
     )
 
+    class FakeVerifier:
+        def invoke(self, prompt):
+            return SimpleNamespace(content=verifier_response)
+
     monkeypatch.setattr(
-        multi_agent.verifier_llm.__class__,
-        "invoke",
-        lambda self, prompt: SimpleNamespace(content=verifier_response)
+        multi_agent,
+        "create_chat_model",
+        lambda **kwargs: FakeVerifier()
     )
 
     return multi_agent.evaluation_graph.invoke({
@@ -400,15 +404,15 @@ def test_evaluator_fallback_skips_verifier_model(
         lambda **kwargs: evaluation_report
     )
 
-    def fail_if_verifier_called(self, prompt):
+    def fail_if_verifier_created(**kwargs):
         raise AssertionError(
-            "Verifier model must not run when evaluator requires manual review."
+            "Verifier model must not be created when evaluator requires manual review."
         )
 
     monkeypatch.setattr(
-        multi_agent.verifier_llm.__class__,
-        "invoke",
-        fail_if_verifier_called
+    multi_agent,
+    "create_chat_model",
+    fail_if_verifier_created
     )
 
     result = multi_agent.evaluation_graph.invoke({
@@ -439,15 +443,15 @@ def test_malformed_evaluator_report_skips_verifier_model(
         lambda **kwargs: malformed_report
     )
 
-    def fail_if_verifier_called(self, prompt):
+    def fail_if_verifier_created(**kwargs):
         raise AssertionError(
-            "Verifier model must not run for malformed evaluator reports."
-        )
+        "Verifier model must not be created for malformed evaluator reports."
+    )
 
     monkeypatch.setattr(
-        multi_agent.verifier_llm.__class__,
-        "invoke",
-        fail_if_verifier_called
+        multi_agent,
+        "create_chat_model",
+        fail_if_verifier_created
     )
 
     result = multi_agent.evaluation_graph.invoke({
@@ -480,13 +484,14 @@ def test_verifier_model_exception_requires_manual_review(
         lambda **kwargs: evaluation_report
     )
 
-    def fail_verifier(self, prompt):
-        raise RuntimeError("Simulated Ollama connection failure.")
+    class FailingVerifier:
+        def invoke(self, prompt):
+            raise RuntimeError("Simulated AI provider connection failure.")
 
     monkeypatch.setattr(
-        multi_agent.verifier_llm.__class__,
-        "invoke",
-        fail_verifier
+        multi_agent,
+        "create_chat_model",
+        lambda **kwargs: FailingVerifier()
     )
 
     result = multi_agent.evaluation_graph.invoke({

@@ -200,3 +200,42 @@ def test_ai_exception_withholds_final_aggregate(monkeypatch):
     assert response["failed_questions"][0]["question_id"] == 2
     assert response["completed_questions"] == 1
     db.commit.assert_called()
+
+
+def test_manual_review_report_without_score_preserves_submission(monkeypatch):
+    questions = [make_question(1, 1), make_question(2, 2)]
+
+    failed_ai_result = {
+        "status": "manual_review_required",
+        "evaluation": {
+            "score": None,
+            "evaluation_status": "manual_review_required",
+            "feedback": "Automatic evaluation could not be completed.",
+        },
+        "verification": {
+            "valid": False,
+            "issues": ["AI response could not be validated."],
+        },
+    }
+
+    response, created, db = run_submission(
+        monkeypatch,
+        questions,
+        [verified_result(8), failed_ai_result],
+    )
+
+    submission = next(
+        obj for obj in created if isinstance(obj, Submission)
+    )
+    evaluations = [
+        obj for obj in created if isinstance(obj, EvaluationResult)
+    ]
+
+    assert response["evaluation_status"] == "manual_review"
+    assert response["total_score"] is None
+    assert submission.total_score is None
+    assert len(evaluations) == 1
+    assert evaluations[0].score == Decimal("8")
+    assert response["failed_questions"][0]["question_id"] == 2
+    assert response["completed_questions"] == 1
+    db.commit.assert_called()

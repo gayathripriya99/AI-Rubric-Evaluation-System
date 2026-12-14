@@ -266,6 +266,23 @@ current_user: User = Depends(require_role("student")),
                     f"Invalid evaluation result for question {question.id}."
                 )
 
+            if (
+                report.get("evaluation_status") == "manual_review_required"
+                or report.get("score") is None
+            ):
+                needs_manual_review = True
+
+                failed_questions.append({
+                    "question_id": question.id,
+                    "title": f"Question {question.display_order}",
+                    "status": "manual_review_required",
+                    "reason": report.get(
+                        "feedback",
+                        "AI evaluation requires manual review."
+                    ),
+                })
+                continue
+
             score = Decimal(str(report["score"]))
             maximum = Decimal(str(question.max_marks))
 

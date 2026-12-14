@@ -20,7 +20,7 @@ RUN apt-get update \
 
 # Install CPU-only PyTorch.
 RUN python -m pip install --no-cache-dir \
-    torch==2.15.0+cpu \
+    torch==2.14.1+cpu \
     --index-url https://download.pytorch.org/whl/cpu \
     --extra-index-url https://pypi.org/simple
 

@@ -3,10 +3,9 @@ import math
 from typing import TypedDict, Any
 
 from langgraph.graph import StateGraph, START, END
-from langchain_ollama import ChatOllama
+from rag.llm_factory import create_chat_model
 
 from rag.evaluator import evaluate_answer
-from rag.ollama_config import OLLAMA_BASE_URL, OLLAMA_MODEL
 
 
 class EvaluationState(TypedDict, total=False):
@@ -19,15 +18,7 @@ class EvaluationState(TypedDict, total=False):
     status: str
 
 
-verifier_llm = ChatOllama(
-   model=OLLAMA_MODEL,
-    base_url=OLLAMA_BASE_URL,
-    temperature=0,
-    format="json",
-    num_predict=192,
-    repeat_last_n=64,
-    repeat_penalty=1.1
-)
+
 
 
 def validate_criterion_scoring(evaluation, max_score):
@@ -349,6 +340,7 @@ If uncertain or if any scoring inconsistency exists, return valid=false.
 """
 
     try:
+        verifier_llm = create_chat_model(purpose="verifier", temperature=0)
         response = verifier_llm.invoke(prompt)
     except Exception as exc:
         print(

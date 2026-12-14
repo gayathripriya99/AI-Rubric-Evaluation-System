@@ -2,10 +2,9 @@ import json
 import math
 
 from pydantic import BaseModel, Field
-from langchain_ollama import ChatOllama
+from rag.llm_factory import create_chat_model
 
 from rag.rag_pipeline import retrieve_relevant_context
-from rag.ollama_config import OLLAMA_BASE_URL, OLLAMA_MODEL
 from rag.rubric_parser import parse_rubric
 
 
@@ -26,16 +25,6 @@ class EvaluationResult(BaseModel):
     feedback: str
     improvement_suggestion: str
 
-
-llm = ChatOllama(
-        model=OLLAMA_MODEL,
-    base_url=OLLAMA_BASE_URL,
-    temperature=0,
-    format="json",
-    num_predict=384,
-    repeat_last_n=64,
-    repeat_penalty=1.1
-)
 
 
 
@@ -201,6 +190,7 @@ criterion, awarded_marks, max_marks, explanation.
 """
 
     try:
+        llm = create_chat_model(purpose="evaluator", temperature=0)
         response = llm.invoke(prompt)
         result = EvaluationResult.model_validate_json(response.content)
     except Exception as error:
